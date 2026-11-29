@@ -2001,6 +2001,11 @@
           "description": "Save the current wallpaper-generated palette as a reusable custom palette file",
           "label": "Export Wallpaper Palette"
         },
+        "glyph-pack": {
+          "description": "Choose a local pack.json file. Clear this field to use the built-in glyphs.",
+          "label": "SVG glyph pack",
+          "placeholder": "Built-in Tabler glyphs"
+        },
         "font-family": {
           "description": "Font family for the shell interface",
           "label": "Font Family"

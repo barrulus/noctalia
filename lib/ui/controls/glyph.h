@@ -2,12 +2,14 @@
 
 #include "render/core/color.h"
 #include "render/scene/node.h"
+#include "ui/glyph_theme.h"
 #include "ui/palette.h"
 
 #include <optional>
 #include <string_view>
 
 class GlyphNode;
+class Image;
 class Renderer;
 
 class Glyph : public Node {
@@ -35,9 +37,19 @@ private:
   LayoutSize doMeasure(Renderer& renderer, const LayoutConstraints& constraints) override;
   void doArrange(Renderer& renderer, const LayoutRect& rect) override;
   void applyPalette();
+  void refreshPack();
+  void syncSvg(Renderer& renderer);
+  void syncSvgVisibility();
+  void doInvalidateGpuResources(Renderer& renderer) override;
   LayoutSize measureWithConstraints(Renderer& renderer, const LayoutConstraints& constraints);
 
   GlyphNode* m_glyphNode = nullptr;
+  Image* m_svg = nullptr;
+  Image* m_svgShadow = nullptr;
+  std::string m_name;
+  std::optional<GlyphTheme::Asset> m_asset;
+  Signal<>::ScopedConnection m_packConn;
+  bool m_svgRequestActive = false;
   bool m_suppressed = false;
   float m_baselineOffset = 0.0F;
   float m_logicalFontSize = 0.0F;

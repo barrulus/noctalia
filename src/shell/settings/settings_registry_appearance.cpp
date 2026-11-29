@@ -77,6 +77,17 @@ namespace settings::registry {
   void addAppearanceSettings(std::vector<SettingEntry>& entries, const Config& cfg, const RegistryEnvironment& env) {
     using i18n::tr;
     entries.push_back(makeEntry(
+        SettingsSection::Appearance, "interface", tr("settings.schema.appearance.glyph-pack.label"),
+        tr("settings.schema.appearance.glyph-pack.description"), {"shell", "glyph_pack"},
+        TextSetting{
+            .value = cfg.shell.glyphPack,
+            .placeholder = tr("settings.schema.appearance.glyph-pack.placeholder"),
+            .browseMode = TextSettingBrowseMode::OpenFile,
+            .browseFileExtensions = {".json"}
+        },
+        "glyph svg icon pack theme barrulus"
+    ));
+    entries.push_back(makeEntry(
         SettingsSection::Appearance, "theme", tr("settings.schema.appearance.theme-mode.label"),
         tr("settings.schema.appearance.theme-mode.description"), {"theme", "mode"},
         asSegmented(enumSelect(kThemeModes, cfg.theme.mode)), "dark light auto colors"

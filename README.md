@@ -31,6 +31,10 @@
 
 # Noctalia
 
+This is the `barrulus/noctalia` personal fork. SVG glyph-pack support is built into the source; no external patch is required. Build this fork with `nix build github:barrulus/noctalia`, or pin that flake in your system configuration. Upstream updates are incorporated manually.
+
+Select an installed pack in **Appearance → Interface → SVG glyph pack**, or set `[shell].glyph_pack` to its `pack.json` path. Artwork remains separate from the shell build. See [SVG glyph packs](docs/user/configuration/appearance.mdx#svg-glyph-packs) for the manifest format and reload behaviour.
+
 Noctalia is a native Wayland desktop shell for people who want a polished, configurable Linux desktop without stitching together a separate bar, launcher, notification daemon, lock screen, wallpaper tool, and settings UI.
 
 It provides the shell layer around your compositor: bars, widgets, dock, launcher, control center, notifications, wallpaper, lock screen, session actions, clipboard history, OSDs, tray integration, and desktop widgets. The project is built directly on Wayland and OpenGL ES with no Qt or GTK dependency, so the UI, rendering, configuration, and IPC model are designed as one cohesive shell instead of a collection of unrelated panels and scripts.

@@ -421,6 +421,7 @@ namespace noctalia::config::schema {
         field(&ShellConfig::popupShadows, "popup_shadows"),
         field(&ShellConfig::cardBorders, "card_borders"),
         field(&ShellConfig::showCloseButtons, "show_close_buttons"),
+        pathStringField(&ShellConfig::glyphPack, "glyph_pack"),
         // font_family is trimmed; empty follows the system font (text::resolveFontFamily).
         custom<ShellConfig>(
             "font_family",

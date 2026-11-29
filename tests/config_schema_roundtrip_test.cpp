@@ -513,6 +513,7 @@ location = "https://example.invalid/bad"
     c.shell.buttonBorders = false;
     c.shell.showCloseButtons = false;
     c.shell.fontFamily = "Inter";
+    c.shell.glyphPack = "/tmp/example-glyphs/pack.json";
     c.shell.lang = "en_US";
     c.shell.timeFormat = "{:%H:%M:%S}";
     c.shell.passwordMaskStyle = PasswordMaskStyle::RandomIcons;

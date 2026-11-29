@@ -86,6 +86,36 @@ size    = 32
 | `enabled` | `false` | Overlay black rounded corners on each screen.   |
 | `size`    | `32`    | Corner radius in logical pixels (`1` to `100`). |
 
+## SVG glyph packs
+
+`[shell].glyph_pack` selects a local SVG pack manifest. The same field appears under **Appearance → Interface → SVG glyph pack**. Leave it empty to use the built-in Tabler font. This affects named glyphs in the shared UI control, including the bar, control centre, settings and plugin controls built from that control.
+
+```toml
+[shell]
+glyph_pack = "~/.local/share/noctalia/glyph-packs/barrulus/pack.json"
+```
+
+A pack is a version 1 JSON manifest with a `glyphs` object:
+
+```json
+{
+  "version": 1,
+  "glyphs": {
+    "volume-high": { "file": "icons/volume.svg", "color": "foreground" },
+    "volume-mute": { "file": "icons/mute.svg", "color": "foreground" },
+    "media-play": { "file": "icons/play.svg", "color": "original" }
+  }
+}
+```
+
+Paths are relative to the manifest; absolute paths and `~/` are also accepted. Only SVG files are accepted. `foreground` is the default colour mode: the image's alpha mask takes the control's existing foreground, warning, muted and disabled colour. `original` preserves the SVG's colours. The control's opacity still applies in both modes. Existing shadow settings apply to SVG glyphs too.
+
+An exact semantic name takes precedence over its Tabler alias. For example, `volume-high` can override that state specifically; a mapping for `volume` also covers aliases that point to that Tabler name. Widget state selection is unchanged. Missing entries, missing files and failed SVG decodes use the current state's font glyph. The font glyph also remains visible while an SVG is loading. Explicit character codepoints use the font directly. A widget's `custom_image` continues to take precedence where it already replaces its glyph.
+
+Use `noctalia msg config-reload` after editing the manifest or artwork. Reloading advances the image-cache generation, so an edited file at the same path is decoded again. SVGs are loaded asynchronously and shared by filename, pixel size and file generation. Display scaling rerasterizes the SVG at the required resolution.
+
+The battery widget's `graphic` mode draws its own battery body; select `glyph` mode to theme that body. Direct font drawing and non-glyph decorations are outside this override. Invalid manifests fall back to the default glyphs and log the error.
+
 ## App icon colorization
 
 Application icons can be tinted with one shared color. Turn it on per component with `colorize_icons = true` or its **Colorize App Icons** toggle.

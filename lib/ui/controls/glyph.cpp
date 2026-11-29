@@ -3,9 +3,11 @@
 #include "render/core/renderer.h"
 #include "render/scene/glyph_node.h"
 #include "render/text/glyph_registry.h"
+#include "ui/controls/image.h"
 #include "ui/palette.h"
 #include "ui/style.h"
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -16,25 +18,95 @@ Glyph::Glyph() {
   m_glyphNode->setFontSize(m_logicalFontSize);
   applyPalette();
   m_paletteConn = paletteChanged().connect([this] { applyPalette(); });
+  m_packConn = GlyphTheme::changed().connect([this] { refreshPack(); });
 }
 
 bool Glyph::setGlyph(std::string_view name) {
-  char32_t cp = GlyphRegistry::lookup(name);
-  if (cp == 0 || cp == m_glyphNode->codepoint()) {
+  if (m_name == name && !m_name.empty()) {
     return false;
   }
-  m_glyphNode->setCodepoint(cp);
-  m_measureCached = false;
+  m_name = name;
+  m_glyphNode->setCodepoint(GlyphRegistry::lookup(name));
+  refreshPack();
   return true;
 }
 
 bool Glyph::setCodepoint(char32_t codepoint) {
-  if (codepoint == m_glyphNode->codepoint()) {
+  if (m_name.empty() && codepoint == m_glyphNode->codepoint()) {
     return false;
   }
+  m_name.clear();
   m_glyphNode->setCodepoint(codepoint);
-  m_measureCached = false;
+  refreshPack();
   return true;
+}
+
+void Glyph::refreshPack() {
+  m_asset = GlyphTheme::resolve(m_name);
+  m_svgRequestActive = false;
+  syncSvgVisibility();
+  applyPalette();
+  m_measureCached = false;
+  markLayoutDirty();
+}
+
+void Glyph::syncSvgVisibility() {
+  // Image may retain an old texture while a new generation or size loads.
+  // Only show the SVG once the current request is ready.
+  const bool ready = m_svgRequestActive && m_svg != nullptr && m_svg->loadState() == ImageLoadState::Ready;
+  m_glyphNode->setVisible(!ready);
+  if (m_svg != nullptr) {
+    m_svg->setVisible(ready);
+  }
+  if (m_svgShadow != nullptr) {
+    m_svgShadow->setVisible(ready && m_shadowColor.has_value() && m_svgShadow->loadState() == ImageLoadState::Ready);
+  }
+}
+
+void Glyph::syncSvg(Renderer& renderer) {
+  auto* cache = renderer.asyncTextureCache();
+  if (!m_asset || cache == nullptr) {
+    m_svgRequestActive = false;
+    if (m_svg != nullptr) {
+      m_svg->clear(renderer);
+    }
+    if (m_svgShadow != nullptr) {
+      m_svgShadow->clear(renderer);
+    }
+    syncSvgVisibility();
+    return;
+  }
+  if (m_svg == nullptr) {
+    auto shadow = std::make_unique<Image>();
+    m_svgShadow = static_cast<Image*>(addChild(std::move(shadow)));
+    m_svgShadow->setParticipatesInLayout(false);
+    m_svgShadow->setAsyncReadyCallback([this] { syncSvgVisibility(); });
+    auto image = std::make_unique<Image>();
+    m_svg = static_cast<Image*>(addChild(std::move(image)));
+    m_svg->setParticipatesInLayout(false);
+    m_svg->setFit(ImageFit::Contain);
+    m_svg->setAsyncReadyCallback([this] { syncSvgVisibility(); });
+    applyPalette();
+  }
+  const int size = std::max(1, static_cast<int>(std::ceil(std::max(width(), height()))));
+  m_svg->setPosition(0, 0);
+  m_svg->setSize(width(), height());
+  m_svgRequestActive = true;
+  m_svg->setSourceFile(renderer, m_asset->path, {.targetSize = size});
+  if (m_shadowColor) {
+    m_svgShadow->setPosition(m_shadowOffsetX, m_shadowOffsetY);
+    m_svgShadow->setSize(width(), height());
+    m_svgShadow->setSourceFile(renderer, m_asset->path, {.targetSize = size});
+  } else {
+    m_svgShadow->clear(renderer);
+  }
+  syncSvgVisibility();
+}
+
+void Glyph::doInvalidateGpuResources(Renderer&) {
+  m_svgRequestActive = false;
+  syncSvgVisibility();
+  m_measureCached = false;
 }
 
 void Glyph::setGlyphSize(float size) {
@@ -67,10 +139,16 @@ void Glyph::setShadow(const Color& color, float offsetX, float offsetY) {
 void Glyph::clearShadow() {
   m_shadowColor.reset();
   m_glyphNode->clearShadow();
+  syncSvgVisibility();
+  markLayoutDirty();
 }
 
 void Glyph::applyPalette() {
   m_glyphNode->setColor(resolveColorSpec(m_color));
+  if (m_svg != nullptr) {
+    m_svg->setForegroundTint(m_asset && m_asset->foreground ? std::optional<ColorSpec>{m_color} : std::nullopt);
+    m_svgShadow->setForegroundTint(m_shadowColor);
+  }
   if (m_shadowColor.has_value()) {
     m_glyphNode->setShadow(resolveColorSpec(*m_shadowColor), m_shadowOffsetX, m_shadowOffsetY);
   }
@@ -122,6 +200,7 @@ LayoutSize Glyph::measureWithConstraints(Renderer& renderer, const LayoutConstra
       && m_cachedRenderScale == renderScale
       && m_cachedHasConstraintMaxWidth == constraints.hasMaxWidth
       && m_cachedHasConstraintMaxHeight == constraints.hasMaxHeight) {
+    syncSvg(renderer);
     return LayoutSize{.width = width(), .height = height()};
   }
   auto metrics = renderer.measureGlyph(m_glyphNode->codepoint(), m_glyphNode->fontSize());
@@ -148,5 +227,6 @@ LayoutSize Glyph::measureWithConstraints(Renderer& renderer, const LayoutConstra
   m_cachedHasConstraintMaxWidth = constraints.hasMaxWidth;
   m_cachedHasConstraintMaxHeight = constraints.hasMaxHeight;
   m_measureCached = true;
+  syncSvg(renderer);
   return LayoutSize{.width = width(), .height = height()};
 }

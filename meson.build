@@ -1223,6 +1223,7 @@ if build_tests
   ]
 
   _ui_codecs_test_names = [
+    'glyph_theme',
     'ico_decoder',
     'image_file_loader_data_uri',
     'jxl_decoder',

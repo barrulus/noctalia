@@ -84,6 +84,7 @@
 #include "system/process.h"
 #include "system/system_monitor_service.h"
 #include "ui/controls/input.h"
+#include "ui/glyph_theme.h"
 #include "ui/style.h"
 
 #include <algorithm>
@@ -874,6 +875,11 @@ void Application::initStyleThemeAndWayland() {
   auto* sharedGlPtr = m_glShared.hasSharedContext() ? &m_glShared : nullptr;
   m_sharedTextureCache.initialize(sharedGlPtr);
   m_asyncTextureCache.initialize(sharedGlPtr);
+  auto applyGlyphPack = [this] {
+    GlyphTheme::configure(m_configService.config().shell.glyphPack, &m_asyncTextureCache);
+  };
+  applyGlyphPack();
+  m_configService.addReloadCallback(applyGlyphPack, "glyph-pack");
   m_wayland.setTextInputService(&m_textInputService);
   m_wayland.extension<ClipboardGlobals>().setVirtualKeyboardService(&m_virtualKeyboardService);
 
